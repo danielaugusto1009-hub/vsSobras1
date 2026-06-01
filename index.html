@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VsSobras - Painel Industrial com Validação por PIN (Tons Quentes)</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Space Grotesk', 'sans-serif'],
+                        heading: ['Syne', 'sans-serif']
+                    },
+                    colors: {
+                        customDark: '#000000',      
+                        brandWarm: '#f97316',       /* Laranja Quente Industrial */
+                        brandWarmDark: '#c2410c',   /* Laranja Escuro para Hover/Bordas */
+                        panelGray: '#0c0c0e',       
+                        borderGray: '#1e1e24',      
+                        cyberGreen: '#10b981'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Efeito de recorte serrilhado nas laterais dos tickets para dar o visual de papel rasgado */
+        .ticket-shape {
+            position: relative;
+            background-image: 
+                radial-gradient(circle at 0% 50%, transparent 10px, #0c0c0e 11px),
+                radial-gradient(circle at 100% 50%, transparent 10px, #0c0c0e 11px);
+            background-position: left, right;
+            background-size: 100% 100%;
+            background-repeat: no-repeat;
+        }
+    </style>
+</head>
+<body class="bg-customDark text-white font-sans overflow-x-hidden min-h-screen">
+
+    <!-- ================= TELA DE CARREGAMENTO (GLOBAL) ================= -->
+    <div id="tela-loading" class="hidden fixed inset-0 bg-black z-50 flex-col items-center justify-center space-y-4">
+        <div class="w-12 h-12 border-4 border-borderGray border-t-brandWarm rounded-full animate-spin"></div>
+        <p id="loading-texto" class="text-xs font-mono text-zinc-400 uppercase tracking-widest">// PROCESSANDO REQUISIÇÃO DE REDE</p>
+    </div>
+
+    <!-- ================= TELA 1: LANDING PAGE ================= -->
+    <div id="tela-publica" class="block">
+        <header class="w-full py-6 px-6 md:px-12 flex justify-between items-center border-b border-borderGray bg-black/90 sticky top-0 z-40">
+            <div class="text-2xl md:text-3xl font-heading font-extrabold tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-brandWarm to-amber-500">
+                VS SOBRAS
+            </div>
+            <div class="bg-panelGray px-4 py-1.5 border border-borderGray text-xs font-mono uppercase">
+                Rede: <span class="text-brandWarm font-bold">Acesso Livre</span>
+            </div>
+        </header>
+
+        <div class="max-w-7xl mx-auto px-4 md:px-12 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <main class="lg:col-span-7 flex flex-col space-y-8">
+                <div class="space-y-4">
+                    <span class="bg-panelGray text-amber-500 border border-amber-900 text-xs font-bold uppercase tracking-widest px-3 py-1 inline-block">
+                        COMBATE AO DESPERDÍCIO DE ALIMENTOS
+                    </span>
+                    <h1 class="font-heading text-4xl md:text-6xl font-black uppercase tracking-tight leading-none">
+                        CONECTANDO <br>EXCEDENTES AO <span class="text-transparent bg-clip-text bg-gradient-to-r from-brandWarm to-amber-400">CIDADÃO.</span>
+                    </h1>
+                    <p class="text-zinc-400 text-base md:text-lg max-w-xl">
+                        Plataforma aberta para distribuição de alimentos e resgate de benefícios comerciais sem necessidade de senhas ou cadastros lentos.
+                    </p>
+                </div>
+            </main>
+
+            <aside class="lg:col-span-5">
+                <div class="bg-panelGray border border-borderGray p-6 text-center space-y-6 rounded-xl">
+                    <div class="py-2 flex flex-col items-center">
+                        <div class="w-8 h-1 bg-brandWarm mb-4"></div>
+                        <h2 class="font-heading text-2xl font-black uppercase tracking-tight">TERMINAL DE ENTRADA</h2>
+                        <p class="text-xs text-zinc-500 uppercase tracking-widest font-mono mt-1">Configuração de Sessão Local</p>
+                    </div>
+
+                    <button type="button" onclick="navegarParaSetup()" class="block w-full bg-brandWarm text-white font-heading font-black text-center text-sm uppercase py-4 rounded-xl hover:bg-brandWarmDark tracking-wider transition-all">
+                        PROSSEGUIR PARA O APP 
+                    </button>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+
+    <!-- ================= TELA 2: SETUP DE IDENTIFICAÇÃO ================= -->
+    <div id="tela-setup" class="hidden min-h-screen flex-col">
+        <header class="w-full py-6 px-6 md:px-12 flex justify-between items-center border-b border-borderGray bg-black/90">
+            <div class="text-2xl md:text-3xl font-heading font-extrabold tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-brandWarm to-amber-500">
+                VS SOBRAS
+            </div>
+            <div class="bg-panelGray px-4 py-1.5 border border-borderGray text-xs font-mono uppercase">
+                Rede: <span class="text-brandWarm font-bold">Acesso Livre</span>
+            </div>
+        </header>
+
+        <div class="max-w-7xl mx-auto px-4 md:px-12 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 w-full flex-grow items-center">
+            <div class="lg:col-span-7 flex flex-col space-y-4">
+                <span class="bg-panelGray text-amber-500 border border-amber-900 text-xs font-bold uppercase tracking-widest px-3 py-1 inline-block self-start">
+                    CONFIGURAÇÃO OBRIGATÓRIA
+                </span>
+                <h1 class="font-heading text-4xl md:text-6xl font-black uppercase tracking-tight leading-none">
+                    PERSONALIZE SEU <br><span class="text-transparent bg-clip-text bg-gradient-to-r from-brandWarm to-amber-500">PAINEL LOCAL.</span>
+                </h1>
+                <p class="text-zinc-400 text-base md:text-lg max-w-xl">
+                    Insira seu nome e escolha uma foto de exibição para visualizar seu progresso e validar seus cupons corretamente.
+                </p>
+            </div>
+
+            <div class="lg:col-span-5">
+                <div class="bg-panelGray border border-borderGray p-6 space-y-6 rounded-xl">
+                    <div class="space-y-2">
+                        <label class="block text-xs font-bold font-mono text-zinc-400 uppercase">1. Avatar de Identificação:</label>
+                        <div class="flex items-center gap-4 bg-black border border-borderGray p-3 rounded-xl">
+                            <div class="w-14 h-14 bg-zinc-900 border border-zinc-700 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 relative">
+                                <span id="setup-avatar-preview" class="text-xs font-mono text-zinc-500 uppercase">FOTO</span>
+                                <img id="setup-img-preview" class="hidden w-full h-full object-cover" />
+                            </div>
+                            <label class="cursor-pointer bg-zinc-900 hover:bg-zinc-800 text-white font-mono text-xs uppercase px-4 py-2.5 border border-zinc-700 rounded-lg flex-grow text-center transition-all">
+                                Carregar da Galeria
+                                <input id="input-foto-galeria" type="file" accept="image/*" onchange="carregarFotoPreview(this)" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="block text-xs font-bold font-mono text-zinc-400 uppercase">2. Seu Nome ou Apelido:</label>
+                        <input id="input-username" type="text" placeholder="Como quer ser chamado?" class="w-full bg-black border border-borderGray p-3.5 rounded-xl text-white font-mono text-sm focus:outline-none focus:border-brandWarm tracking-wider">
+                    </div>
+
+                    <button type="button" onclick="concluirSetup()" class="block w-full bg-brandWarm text-white font-heading font-black text-center text-sm uppercase py-4 rounded-xl hover:bg-brandWarmDark tracking-wider transition-all">
+                        INICIALIZAR CONTA
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ================= TELA 3: DASHBOARD ROXO INDUSTRIAL ================= -->
+    <div id="tela-dashboard" class="hidden min-h-screen flex-col">
+        <header class="w-full py-6 px-6 md:px-12 flex justify-between items-center border-b border-borderGray bg-black/90">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-zinc-900 border border-borderGray rounded-full overflow-hidden flex items-center justify-center">
+                    <span id="dash-avatar-emoji" class="text-[10px] font-mono text-zinc-500">ID</span>
+                    <img id="dash-avatar-img" class="hidden w-full h-full object-cover" />
+                </div>
+                <div>
+                    <span class="text-[10px] font-mono text-zinc-500 block uppercase">// AGENTE DE REDE</span>
+                    <h2 id="perfil-nome" class="font-heading text-lg font-black uppercase tracking-tight text-white">Olá</h2>
+                </div>
+            </div>
+            <button type="button" onclick="sairParaPublico()" class="text-zinc-400 font-mono text-xs uppercase border border-borderGray px-4 py-2 rounded-lg bg-panelGray hover:text-white transition-all">
+                Sair
+            </button>
+        </header>
+
+        <div class="max-w-7xl mx-auto px-4 md:px-12 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 w-full flex-grow">
+            
+            <!-- COLUNA ESQUERDA: ENTRADA DE PIN E AJUSTES -->
+            <div class="lg:col-span-5 flex flex-col space-y-6">
+                <!-- Card de Saldo Geral -->
+                <div class="bg-panelGray border border-borderGray p-6 rounded-xl space-y-2">
+                    <span class="text-xs font-mono text-zinc-400 uppercase tracking-wider">// PESO ACUMULADO TOTAL</span>
+                    <div id="dash-saldo-txt" class="text-4xl font-heading font-black text-brandWarm">0,00 KG</div>
+                    <p class="text-xs text-zinc-500">Massa total calculada e vinculada à sua sessão local atual.</p>
+                </div>
+
+                <!-- NOVO PAINEL DE ADIÇÃO POR PIN -->
+                <div class="bg-panelGray border border-borderGray p-6 rounded-xl space-y-4">
+                    <h3 class="font-heading text-lg font-black uppercase tracking-tight">VALIDAR PIN DE CONTRIBUIÇÃO</h3>
+                    <p class="text-xs text-zinc-400 font-mono">// INSIRA O CÓDIGO RECEBIDO APÓS REALIZAR SUA DOAÇÃO</p>
+                    
+                    <div class="space-y-2">
+                        <input id="input-pin-code" type="text" placeholder="Formato: FREE_xxxxxxxxxxxxxxxxx" class="w-full bg-black border border-borderGray p-3.5 rounded-xl text-white font-mono text-xs uppercase tracking-widest focus:outline-none focus:border-brandWarm">
+                    </div>
+
+                    <button onclick="validarPinContribuicao()" class="block w-full bg-brandWarm text-white font-heading font-black text-center text-sm uppercase py-3.5 rounded-xl hover:bg-brandWarmDark tracking-wider transition-all">
+                        PROCESSAR E GANHAR KG
+                    </button>
+
+                    <div class="bg-black/40 border border-zinc-900 p-2.5 rounded font-mono text-[10px] text-zinc-500">
+                        <span class="text-brandWarm font-bold">PIN DISPONÍVEL PARA TESTES:</span><br>
+                        <span class="select-all text-zinc-300">FREE_jshk8259hns25vhks</span>
+                    </div>
+                </div>
+
+                <!-- Painel de Controle de Edição de Perfil -->
+                <div class="bg-panelGray border border-borderGray p-4 rounded-xl space-y-3">
+                    <p class="text-xs font-mono text-amber-500 uppercase tracking-wider">// AJUSTES DE CONTA</p>
+                    <div class="flex gap-2">
+                        <input id="edit-dashboard-name" type="text" placeholder="Alterar identificador..." class="w-full bg-black border border-borderGray p-2.5 text-xs rounded-lg text-white font-mono focus:outline-none focus:border-brandWarm">
+                        <button onclick="atualizarNomeDashboard()" class="bg-brandWarm hover:bg-brandWarmDark text-white px-4 rounded-lg text-xs font-bold uppercase font-mono tracking-wider">Salvar</button>
+                    </div>
+                    <label class="block text-center cursor-pointer bg-black hover:bg-zinc-900 text-zinc-300 text-xs py-2.5 rounded-lg border border-borderGray font-mono uppercase tracking-tight">
+                        [ RE-CARREGAR ARQUIVO DE IMAGEM ]
+                        <input id="input-foto-dashboard" type="file" accept="image/*" onchange="trocarFotoDashboard(this)" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <!-- COLUNA DIREITA: TICKETS DE BENEFÍCIO E HISTÓRICO -->
+            <div class="lg:col-span-7 flex flex-col space-y-6">
+                <!-- Barra de Progresso de Metas -->
+                <div class="bg-panelGray border border-borderGray p-6 rounded-xl space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-mono text-zinc-400 uppercase tracking-wider">PROGRESSO DE RECOMPENSA</span>
+                        <span class="text-xs font-mono text-brandWarm font-bold">ALVO MÁXIMO: 100 KG</span>
+                    </div>
+                    <div class="w-full bg-black h-3 rounded-full overflow-hidden border border-zinc-900">
+                        <div id="dash-barra-progresso" class="bg-brandWarm h-full w-[0%] transition-all duration-500"></div>
+                    </div>
+                    <p class="text-xs text-zinc-400">Acumule peso para remover os lacres de segurança e liberar as chaves criptográficas.</p>
+                </div>
+
+                <!-- Seção de Tickets Comerciais (6 Itens com Bloqueio Cinza Original) -->
+                <div class="space-y-4">
+                    <h4 class="font-heading text-lg font-black uppercase tracking-tight">// TICKETS DE DESCONTO DISPONÍVEIS</h4>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        
+                        <!-- Ticket 1 (5 KG) -->
+                        <div id="dash-card-cupom1" class="ticket-shape p-5 rounded-lg border border-borderGray relative min-h-[140px] flex flex-col justify-between overflow-hidden bg-panelGray">
+                            <div id="dash-lock-1" class="absolute inset-0 bg-[#222222]/95 z-20 flex flex-col items-center justify-center p-4 text-center border border-zinc-700">
+                                <span class="text-[10px] font-mono text-zinc-400 uppercase tracking-widest">[ BLOQUEADO ]</span>
+                                <span class="text-xs font-mono font-bold text-zinc-300 mt-1">REQUER: 5,00 KG</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-mono text-amber-500 uppercase tracking-widest">VALIDADE: LOCAL</span>
+                                <div class="text-xl font-heading font-black text-white mt-1">R$ 10,00 OFF</div>
+                                <p class="text-[11px] text-zinc-400 font-mono">Mercado da Vila</p>
+                            </div>
+                            <div id="badge-code-1" class="hidden bg-black p-2 rounded font-mono text-xs text-cyberGreen font-bold border border-zinc-900 text-center tracking-wider">
+                                CODE: MV-10-X
+                            </div>
+                        </div>
+
+                        <!-- Ticket 2 (10 KG) -->
+                        <div id="dash-card-cupom2" class="ticket-shape p-5 rounded-lg border border-borderGray relative min-h-[140px] flex flex-col justify-between overflow-hidden bg-panelGray">
+                            <div id="dash-lock-2" class="absolute inset-0 bg-[#222222]/95 z-20 flex flex-col items-center justify-center p-4 text-center border border-zinc-700">
+                                <span class="text-[10px] font-mono text-zinc-400 uppercase tracking-widest">[ BLOQUEADO ]</span>
+                                <span class="text-xs font-mono font-bold text-zinc-300 mt-1">REQUER: 10,00 KG</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-mono text-amber-500 uppercase tracking-widest">VALIDADE: LOCAL</span>
+                                <div class="text-xl font-heading font-black text-white mt-1">R$ 25,00 OFF</div>
+                                <p class="text-[11px] text-zinc-400 font-mono">Hortifrúti Central</p>
+                            </div>
+                            <div id="badge-code-2" class="hidden bg-black p-2 rounded font-mono text-xs text-cyberGreen font-bold border border-zinc-900 text-center tracking-wider">
+                                CODE: HC-25-SOBRAS
+                            </div>
+                        </div>
+
+                        <!-- Ticket 3 (25 KG) -->
+                        <div id="dash-card-cupom3" class="ticket-shape p-5 rounded-lg border border-borderGray relative min-h-[140px] flex flex-col justify-between overflow-hidden bg-panelGray">
+                            <div id="dash-lock-3" class="absolute inset-0 bg-[#222222]/95 z-20 flex flex-col items-center justify-center p-4 text-center border border-zinc-700">
+                                <span class="text-[10px] font-mono text-zinc-400 uppercase tracking-widest">[ BLOQUEADO ]</span>
+                                <span class="text-xs font-mono font-bold text-zinc-300 mt-1">REQUER: 25,00 KG</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-mono text-amber-500 uppercase tracking-widest">VALIDADE: PARCEIRO</span>
+                                <div class="text-xl font-heading font-black text-white mt-1">R$ 50,00 OFF</div>
+                                <p class="text-[11px] text-zinc-400 font-mono">Super Fácil Atacado</p>
+                            </div>
+                            <div id="badge-code-3" class="hidden bg-black p-2 rounded font-mono text-xs text-cyberGreen font-bold border border-zinc-900 text-center tracking-wider">
+                                CODE: SF-SOBRAS-50
+                            </div>
+                        </div>
+
+                        <!-- Ticket 4 (50 KG) -->
+                        <div id="dash-card-cupom4" class="ticket-shape p-5 rounded-lg border border-borderGray relative min-h-[140px] flex flex-col justify-between overflow-hidden bg-panelGray">
+                            <div id="dash-lock-4" class="absolute inset-0 bg-[#222222]/95 z-20 flex flex-col items-center justify-center p-4 text-center border border-zinc-700">
+                                <span class="text-[10px] font-mono text-zinc-400 uppercase tracking-widest">[ BLOQUEADO ]</span>
+                                <span class="text-xs font-mono font-bold text-zinc-300 mt-1">REQUER: 50,00 KG</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-mono text-amber-500 uppercase tracking-widest">VALIDADE: REDE</span>
+                                <div class="text-xl font-heading font-black text-white mt-1">30% DE DESCONTO</div>
+                                <p class="text-[11px] text-zinc-400 font-mono">Mar Vermelho Atacado</p>
+                            </div>
+                            <div id="badge-code-4" class="hidden bg-black p-2 rounded font-mono text-xs text-cyberGreen font-bold border border-zinc-900 text-center tracking-wider">
+                                CODE: MV-DESCONTO-30
+                            </div>
+                        </div>
+
+                        <!-- Ticket 5 (75 KG) -->
+                        <div id="dash-card-cupom5" class="ticket-shape p-5 rounded-lg border border-borderGray relative min-h-[140px] flex flex-col justify-between overflow-hidden bg-panelGray">
+                            <div id="dash-lock-5" class="absolute inset-0 bg-[#222222]/95 z-20 flex flex-col items-center justify-center p-4 text-center border border-zinc-700">
+                                <span class="text-[10px] font-mono text-zinc-400 uppercase tracking-widest">[ BLOQUEADO ]</span>
+                                <span class="text-xs font-mono font-bold text-zinc-300 mt-1">REQUER: 75,00 KG</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-mono text-amber-500 uppercase tracking-widest">VALIDADE: REDE</span>
+                                <div class="text-xl font-heading font-black text-white mt-1">CESTA GRÁTIS</div>
+                                <p class="text-[11px] text-zinc-400 font-mono">Distribuidora Aliança</p>
+                            </div>
+                            <div id="badge-code-5" class="hidden bg-black p-2 rounded font-mono text-xs text-cyberGreen font-bold border border-zinc-900 text-center tracking-wider">
+                                CODE: DA-CESTA-FREE
+                            </div>
+                        </div>
+
+                        <!-- Ticket 6 (100 KG) -->
+                        <div id="dash-card-cupom6" class="ticket-shape p-5 rounded-lg border border-borderGray relative min-h-[140px] flex flex-col justify-between overflow-hidden bg-panelGray">
+                            <div id="dash-lock-6" class="absolute inset-0 bg-[#222222]/95 z-20 flex flex-col items-center justify-center p-4 text-center border border-zinc-700">
+                                <span class="text-[10px] font-mono text-zinc-400 uppercase tracking-widest">[ BLOQUEADO ]</span>
+                                <span class="text-xs font-mono font-bold text-zinc-300 mt-1">REQUER: 100,00 KG</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-mono text-amber-500 uppercase tracking-widest">VALIDADE: MASTER</span>
+                                <div class="text-xl font-heading font-black text-white mt-1">VOUCHER R$ 200</div>
+                                <p class="text-[11px] text-zinc-400 font-mono">Hipermercado Alfa</p>
+                            </div>
+                            <div id="badge-code-6" class="hidden bg-black p-2 rounded font-mono text-xs text-cyberGreen font-bold border border-zinc-900 text-center tracking-wider">
+                                CODE: ALFA-MASTER-200
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Extrato Real de Lançamentos -->
+                <div class="space-y-3">
+                    <h4 class="font-heading text-lg font-black uppercase tracking-tight">// HISTÓRICO LOCAL DE OPERAÇÕES</h4>
+                    <div id="dash-historico-linhas" class="space-y-2">
+                        <p class="text-xs text-zinc-500 font-mono">// Nenhuma transação local computada até o momento.</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ================= JAVASCRIPT LOCAL TOTALMENTE ADAPTADO ================= -->
+    <script>
+        let sessaoAtiva = {
+            nomeAgente: "",
+            fotoBase64: "",
+            saldoKg: 0,
+            historico: [],
+            pinsProcessados: []
+        };
+
+        // Banco de dados simulado contendo a carga e produto atrelados a cada código
+        const bancoDeDadosPins = {
+            "FREE_JSHK8259HNS25VHKS": { produto: "Morangos Organizados", peso: 15.0 },
+            "FREE_ABC123XYZ456LMN7": { produto: "Lote de Vegetais Variados", peso: 40.0 },
+            "FREE_MASTER999ULTIMATE": { produto: "Cesta Master de Proteínas", peso: 85.0 }
+        };
+
+        function executarTransicao(textoLoading, acaoConclusao) {
+            const loader = document.getElementById("tela-loading");
+            const txt = document.getElementById("loading-texto");
+            
+            txt.innerText = "// " + textoLoading.toUpperCase();
+            loader.classList.remove("hidden");
+            loader.classList.add("flex");
+
+            setTimeout(() => {
+                acaoConclusao();
+                loader.classList.remove("flex");
+                loader.classList.add("hidden");
+            }, 4500);
+        }
+
+        function navegarParaSetup() {
+            executarTransicao("Sincronizando Módulos de Identificação Local", () => {
+                document.getElementById("tela-publica").classList.remove("block");
+                document.getElementById("tela-publica").classList.add("hidden");
+                document.getElementById("tela-setup").classList.remove("hidden");
+                document.getElementById("tela-setup").classList.add("flex");
+            });
+        }
+
+        function carregarFotoPreview(input) {
+            if (input.files && input.files[0]) {
+                const leitor = new FileReader();
+                leitor.onload = function(e) {
+                    sessaoAtiva.fotoBase64 = e.target.result;
+                    document.getElementById("setup-avatar-preview").classList.add("hidden");
+                    const imgPreview = document.getElementById("setup-img-preview");
+                    imgPreview.src = e.target.result;
+                    imgPreview.classList.remove("hidden");
+                }
+                leitor.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function concluirSetup() {
+            const usernameInput = document.getElementById("input-username").value.trim();
+            
+            if (!usernameInput) {
+                alert("Identificação obrigatória: Insira seu nome!");
+                return;
+            }
+
+            executarTransicao("Injetando credenciais e estruturando tabelas locais", () => {
+                sessaoAtiva.nomeAgente = usernameInput;
+                document.getElementById('perfil-nome').innerText = "Olá, " + sessaoAtiva.nomeAgente;
+
+                aplicarFotoNoPainel();
+
+                document.getElementById("tela-setup").classList.remove("flex");
+                document.getElementById("tela-setup").classList.add("hidden");
+                atualizarPainel();
+                document.getElementById("tela-dashboard").classList.remove("hidden");
+                document.getElementById("tela-dashboard").classList.add("flex");
+            });
+        }
+
+        function aplicarFotoNoPainel() {
+            const emojiEl = document.getElementById('dash-avatar-emoji');
+            const imgEl = document.getElementById('dash-avatar-img');
+
+            if (sessaoAtiva.fotoBase64) {
+                emojiEl.classList.add("hidden");
+                imgEl.src = sessaoAtiva.fotoBase64;
+                imgEl.classList.remove("hidden");
+            } else {
+                emojiEl.classList.remove("hidden");
+                imgEl.classList.add("hidden");
+            }
+        }
+
+        // MECHANISMO INTERNO DE CRIPTOGRAFIA E VALIDAÇÃO DE PIN
+        function validarPinContribuicao() {
+            const inputEl = document.getElementById("input-pin-code");
+            const pinDigitado = inputEl.value.trim().toUpperCase();
+
+            if (!pinDigitado) {
+                alert("Operação Abortada: Campo de token vazio.");
+                return;
+            }
+
+            if (!pinDigitado.startsWith("FREE_")) {
+                alert("Erro de sintaxe: O padrão deve iniciar obrigatoriamente com 'FREE_'.");
+                return;
+            }
+
+            if (sessaoAtiva.pinsProcessados.includes(pinDigitado)) {
+                alert("Falha de Processamento: Este token já foi consumido e esvaziado.");
+                return;
+            }
+
+            if (bancoDeDadosPins[pinDigitado]) {
+                const dadosCarga = bancoDeDadosPins[pinDigitado];
+                
+                sessaoAtiva.saldoKg += dadosCarga.peso;
+                sessaoAtiva.pinsProcessados.push(pinDigitado);
+                
+                sessaoAtiva.historico.unshift({
+                    hora: new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'}),
+                    descricao: "Reconhecido: " + dadosCarga.produto,
+                    peso: dadosCarga.peso
+                });
+
+                alert(`Sucesso! Balança validada.\nItem detectado: ${dadosCarga.produto}\nCarga computada: +${dadosCarga.peso.toFixed(2)} KG`);
+                inputEl.value = "";
+                atualizarPainel();
+            } else {
+                alert("Código inválido ou inexistente no banco de dados.");
+            }
+        }
+
+        function atualizarNomeDashboard() {
+            const inputEdicao = document.getElementById("edit-dashboard-name");
+            const novoNome = inputEdicao.value.trim();
+
+            if (!novoNome) {
+                alert("Identificador inválido.");
+                return;
+            }
+
+            sessaoAtiva.nomeAgente = novoNome;
+            document.getElementById('perfil-nome').innerText = "Olá, " + sessaoAtiva.nomeAgente;
+            inputEdicao.value = "";
+        }
+
+        function trocarFotoDashboard(input) {
+            if (input.files && input.files[0]) {
+                const leitor = new FileReader();
+                leitor.onload = function(e) {
+                    sessaoAtiva.fotoBase64 = e.target.result;
+                    aplicarFotoNoPainel();
+                }
+                leitor.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function sairParaPublico() {
+            executarTransicao("Encerrando sessão local com segurança", () => {
+                document.getElementById("tela-dashboard").classList.remove("flex");
+                document.getElementById("tela-dashboard").classList.add("hidden");
+                document.getElementById("tela-publica").classList.remove("hidden");
+                document.getElementById("tela-publica").classList.add("block");
+            });
+        }
+
+        function atualizarPainel() {
+            const kg = sessaoAtiva.saldoKg;
+            document.getElementById('dash-saldo-txt').innerText = kg.toFixed(2).replace('.', ',') + ' KG';
+            
+            let pct = (kg / 100) * 100;
+            document.getElementById('dash-barra-progresso').style.width = Math.min(pct, 100) + '%';
+
+            const regrasMetas = [
+                { id: 1, meta: 5 },
+                { id: 2, meta: 10 },
+                { id: 3, meta: 25 },
+                { id: 4, meta: 50 },
+                { id: 5, meta: 75 },
+                { id: 6, meta: 100 }
+            ];
+
+            regrasMetas.forEach(regra => {
+                const lockEl = document.getElementById(`dash-lock-${regra.id}`);
+                const badgeEl = document.getElementById(`badge-code-${regra.id}`);
+                
+                if (kg >= regra.meta) {
+                    if (lockEl) lockEl.style.display = "none";
+                    if (badgeEl) badgeEl.classList.remove('hidden');
+                } else {
+                    if (lockEl) lockEl.style.display = "flex";
+                    if (badgeEl) badgeEl.classList.add('hidden');
+                }
+            });
+
+            const containerHistorico = document.getElementById('dash-historico-linhas');
+            if(sessaoAtiva.historico.length === 0) {
+                containerHistorico.innerHTML = `<p class="text-xs text-zinc-600 font-mono">// Nenhuma transação local computada até o momento.</p>`;
+            } else {
+                containerHistorico.innerHTML = "";
+                sessaoAtiva.historico.forEach(item => {
+                    containerHistorico.innerHTML += `
+                        <div class="flex justify-between items-center bg-panelGray p-3.5 rounded-lg border border-borderGray">
+                            <div>
+                                <p class="text-xs text-white font-bold font-mono uppercase tracking-wide">${item.descricao}</p>
+                                <p class="text-[10px] text-zinc-500 font-mono">${item.hora}</p>
+                            </div>
+                            <span class="text-sm font-bold text-cyberGreen font-mono">+ ${item.peso.toFixed(2).replace('.', ',')} KG</span>
+                        </div>
+                    `;
+                });
+            }
+        }
+    </script>
+</body>
+</html>
